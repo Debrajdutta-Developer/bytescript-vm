@@ -1362,7 +1362,7 @@ InterpretResult run(VM* vm) {
                     char* chars = reallocate(vm, NULL, 0, (size_t)length + 1);
                     memcpy(chars, a->chars, (size_t)a->length);
                     memcpy(chars + a->length, b->chars, (size_t)b->length);
-                    chars[length] = '\\0';
+                    chars[length] = '\0';
                     ObjString* result = takeString(vm, chars, length);
                     pop(vm);
                     pop(vm);
