@@ -1349,17 +1349,25 @@ InterpretResult run(VM* vm) {
                     Value a = pop(vm);
                     push(vm, val_number(a.as.number + b.as.number));
                 } else if (is_obj_type(peekVM(vm, 0), OBJ_STRING) && is_obj_type(peekVM(vm, 1), OBJ_STRING)) {
-                    ObjString* b = (ObjString*)pop(vm).as.obj;
-                    ObjString* a = (ObjString*)pop(vm).as.obj;
+                    /* Keep both operands rooted while allocations may trigger GC. */
+                    ObjString* b = (ObjString*)peekVM(vm, 0).as.obj;
+                    ObjString* a = (ObjString*)peekVM(vm, 1).as.obj;
+                    if (a->length < 0 || b->length < 0 ||
+                        a->length > INT_MAX - b->length - 1) {
+                        fprintf(stderr, "String concatenation is too large.\\n");
+                        return INTERPRET_RUNTIME_ERROR;
+                    }
                     int length = a->length + b->length;
-                    char* chars = reallocate(vm, NULL, 0, length + 1);
-                    memcpy(chars, a->chars, a->length);
-                    memcpy(chars + a->length, b->chars, b->length);
-                    chars[length] = '\0';
+                    char* chars = reallocate(vm, NULL, 0, (size_t)length + 1);
+                    memcpy(chars, a->chars, (size_t)a->length);
+                    memcpy(chars + a->length, b->chars, (size_t)b->length);
+                    chars[length] = '\\0';
                     ObjString* result = takeString(vm, chars, length);
+                    pop(vm);
+                    pop(vm);
                     push(vm, val_obj((Obj*)result));
                 } else {
-                    fprintf(stderr, "Operands must be two numbers or two strings.\n");
+                    fprintf(stderr, "Operands must be two numbers or two strings.\\n");
                     return INTERPRET_RUNTIME_ERROR;
                 }
                 break;
